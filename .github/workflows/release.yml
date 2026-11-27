@@ -18,8 +18,7 @@ jobs:
       - name: Build universal app
         env:
           UNIVERSAL: '1'
-          BUILD_NUMBER: ${{ github.run_number }}
-        run: VERSION="${GITHUB_REF_NAME#v}" scripts/build.sh
+        run: VERSION="${GITHUB_REF_NAME#v}" BUILD_NUMBER="$((1000000 + ${{ github.run_number }}))" scripts/build.sh
       - name: Sign update and generate appcast
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
