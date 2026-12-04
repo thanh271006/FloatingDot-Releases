@@ -19,7 +19,11 @@ jobs:
       - name: Build universal app
         env:
           UNIVERSAL: '1'
-        run: VERSION="${GITHUB_REF_NAME#v}" BUILD_NUMBER="$((1000000 + ${{ github.run_number }}))" scripts/build.sh
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          IFS=. read -r major minor patch _ <<< "$version"
+          build_number="$((1000000 + major * 100000 + minor * 1000 + patch))"
+          VERSION="$version" BUILD_NUMBER="$build_number" scripts/build.sh
       - name: Sign update and generate appcast
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
@@ -36,4 +40,10 @@ jobs:
       - name: Publish signed update
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/feed/FloatingDot.zip dist/feed/appcast.xml --repo thanh271006/FloatingDot-Releases --title "$GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo thanh271006/FloatingDot-Releases >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/feed/FloatingDot.zip dist/feed/appcast.xml --repo thanh271006/FloatingDot-Releases --clobber
+            gh release edit "$GITHUB_REF_NAME" --repo thanh271006/FloatingDot-Releases --title "$GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md
+          else
+            gh release create "$GITHUB_REF_NAME" dist/feed/FloatingDot.zip dist/feed/appcast.xml --repo thanh271006/FloatingDot-Releases --title "$GITHUB_REF_NAME" --notes-file RELEASE_NOTES.md
+          fi
